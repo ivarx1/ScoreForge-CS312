@@ -1,5 +1,7 @@
 # ScoreForge · CS312
 
+**Phase 2 · SQL Server / ADO.NET:** Open the admin Score reviews window. Setup, acceptance tests and discussion walkthrough: [PHASE2.md](PHASE2.md).
+
 **New native desktop option:** open `ScoreForge.Desktop.sln` in Visual Studio (purple). It includes editable WinForms Designer files and connects to this current Python/SQLite backend with login, gameplay, HTTP and synchronization. Read `VISUAL_STUDIO_NEW_VERSION_AR.md` or `desktop/README.md`. `START_HERE.bat` below still opens the original browser version.
 
 **Simple Game Score Management System — Project 97**  

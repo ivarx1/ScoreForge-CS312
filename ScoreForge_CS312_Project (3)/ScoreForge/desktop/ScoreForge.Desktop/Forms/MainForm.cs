@@ -33,6 +33,17 @@ public partial class MainForm : Form
         }
         else
         {
+            var reviews = new Button { Text = "Score reviews · SQL", Width = 170, Height = 36,
+                Left = header.ClientSize.Width - 185, Top = 15, Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(55, 65, 78) };
+            header.Controls.Add(reviews);
+            reviews.BringToFront();
+            reviews.Click += async (_, _) => await RunAsync(async () =>
+            {
+                var currentScores = Rows(await client.SendAsync("/api/scores"), "scores");
+                using var form = new ReviewForm(currentScores, S(client.User, "username"));
+                form.ShowDialog(this);
+            });
             gameBoard.Visible=false;playSettings.Visible=false;lblHud.Visible=false;lblPlayFeedback.Visible=false;
             gridSessions.Visible=true;btnJoin.Visible=false;btnLeave.Visible=false;
         }
