@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- UI-free networking library shared by the Live Hub server (ScoreForge.Server)
+       and the TCP client inside the desktop application (ScoreForge.Desktop). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScoreForge.Network</RootNamespace>
+  </PropertyGroup>
+</Project>

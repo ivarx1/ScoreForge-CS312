@@ -1,0 +1,52 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34309.116
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScoreForge.Desktop", "desktop\ScoreForge.Desktop\ScoreForge.Desktop.csproj", "{35C045C0-8A30-4D84-BEEE-4A832156AD67}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "network", "network", "{FD7F5003-619B-43EA-8654-F5F45F403606}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScoreForge.Network", "network\ScoreForge.Network\ScoreForge.Network.csproj", "{C89C3892-E980-4BD0-ADB6-E096763E83F7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScoreForge.Server", "network\ScoreForge.Server\ScoreForge.Server.csproj", "{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AF948488-F23B-4F62-AEE8-10272ED4F277}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NetworkSmoke", "network\NetworkSmoke\NetworkSmoke.csproj", "{56F7E60C-28F3-41B7-90B4-766F8752DE5D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ThreadingChecks", "tests\ThreadingChecks\ThreadingChecks.csproj", "{72F22AF8-EFE5-45AA-9A84-45E067C1697F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{35C045C0-8A30-4D84-BEEE-4A832156AD67}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35C045C0-8A30-4D84-BEEE-4A832156AD67}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35C045C0-8A30-4D84-BEEE-4A832156AD67}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35C045C0-8A30-4D84-BEEE-4A832156AD67}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C89C3892-E980-4BD0-ADB6-E096763E83F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C89C3892-E980-4BD0-ADB6-E096763E83F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C89C3892-E980-4BD0-ADB6-E096763E83F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C89C3892-E980-4BD0-ADB6-E096763E83F7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{56F7E60C-28F3-41B7-90B4-766F8752DE5D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56F7E60C-28F3-41B7-90B4-766F8752DE5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56F7E60C-28F3-41B7-90B4-766F8752DE5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56F7E60C-28F3-41B7-90B4-766F8752DE5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{72F22AF8-EFE5-45AA-9A84-45E067C1697F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{72F22AF8-EFE5-45AA-9A84-45E067C1697F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{72F22AF8-EFE5-45AA-9A84-45E067C1697F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{72F22AF8-EFE5-45AA-9A84-45E067C1697F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C89C3892-E980-4BD0-ADB6-E096763E83F7} = {FD7F5003-619B-43EA-8654-F5F45F403606}
+		{B3E1F6A2-5C4D-4E8F-9A21-7D3C2B19E0F4} = {FD7F5003-619B-43EA-8654-F5F45F403606}
+		{56F7E60C-28F3-41B7-90B4-766F8752DE5D} = {AF948488-F23B-4F62-AEE8-10272ED4F277}
+		{72F22AF8-EFE5-45AA-9A84-45E067C1697F} = {AF948488-F23B-4F62-AEE8-10272ED4F277}
+	EndGlobalSection
+EndGlobal

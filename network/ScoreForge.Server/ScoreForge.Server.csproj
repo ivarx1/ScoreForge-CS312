@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScoreForge.Server</RootNamespace>
+    <AssemblyName>ScoreForge.Server</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScoreForge.Network\ScoreForge.Network.csproj" />
+    <Compile Update="ServerForm.cs"><SubType>Form</SubType></Compile>
+    <Compile Update="ServerForm.Designer.cs"><DependentUpon>ServerForm.cs</DependentUpon></Compile>
+  </ItemGroup>
+</Project>
