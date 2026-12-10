@@ -13,7 +13,7 @@ Login returns a cookie and a CSRF token. Send the cookie for authenticated reque
 | GET | /api/players | Signed in | Player list; no password data |
 | GET | /api/players/2 | Signed in | One player by ID |
 | POST | /api/players | Admin | `{"name":"Ali","username":"ali","password":"Player@12345"}` |
-| PUT | /api/players/2 | Admin | `{"name":"Mohamed Moustafa","active":1}` |
+| PUT | /api/players/2 | Admin | `{"name":"Player 1","active":1}` |
 | DELETE | /api/players/2 | Admin | Delete only when unreferenced |
 | GET | /api/games | Signed in | Game catalog |
 | POST | /api/games | Admin | `{"name":"Game","genre":"Arcade","max_score":1000,"active":1}` |
@@ -37,7 +37,7 @@ Login returns a cookie and a CSRF token. Send the cookie for authenticated reque
 ## Example player response
 
 ```json
-{"player":{"id":2,"name":"Mohamed Moustafa","active":1}}
+{"player":{"id":2,"name":"Player 1","active":1}}
 ```
 
 ## Status codes

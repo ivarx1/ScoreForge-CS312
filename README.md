@@ -18,6 +18,8 @@ ScoreForge is a game score management system with a playable 30-second reaction 
 
 Full requirement mapping, the demo checklist and test commands are in **[PHASE3.md](PHASE3.md)**. There is an Egyptian-Arabic explanation in [docs/PHASE3_AR.md](docs/PHASE3_AR.md).
 
+**Project documentation (PDF):** [docs/CS312_Team39_Documentation.pdf](docs/CS312_Team39_Documentation.pdf) covers the introduction, problem definition, proposed solution, every GUI screen, events, visualisations, database design, networking and threads.
+
 ---
 
 ## Earlier phases

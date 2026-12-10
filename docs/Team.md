@@ -3,10 +3,9 @@
 - **Title:** Simple Game Score Management System
 - **Product name:** ScoreForge
 - **Course:** CS312 · Modern Development Tools
-- **Institution:** Misr University for Science & Technology
+- **Team:** 39
 - **Project number:** 97
-- **Prepared for:** Mohamed Moustafa · University ID 200038219
 
-The supplied assignment row also lists Omar Ashraf, Omar Tharwat and Omar Sabry Kishk. Confirm their exact spelling and IDs against the original university roster before adding a formal cover sheet. One row in the screenshot is an unnamed zero-ID placeholder; it has not been turned into an invented team member.
+Team member names and university IDs are intentionally not published in this public repository.
 
-Seeded demo player names are demonstration records, not authentication with university credentials. No contribution claims have been assigned to team members.
+Seeded demo player names are demonstration records, not authentication with university credentials.
