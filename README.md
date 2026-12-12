@@ -1,158 +1,192 @@
 # ScoreForge · CS312 Group 39
 
-**Simple Game Score Management System (Project 97)**: Modern Development Tools, Misr University for Science & Technology.
+**Simple Game Score Management System (Project 97)** · CS312 Modern Development Tools
 
-ScoreForge is a game score management system with a playable 30-second reaction game, *Reflex Rush*. The native **C# Windows Forms** desktop client (`ScoreForge.Desktop.sln`) includes login and roles, CRUD for players, games and scores, search and filtering, GDI+ charts and the game board, an ADO.NET / SQL Server score-review module with transactions, a multithreaded **tournament forecast** report, and a **TCP Live Hub** (server and client) that shares results between players in real time.
+ScoreForge is a C# Windows Forms application for running small game tournaments. It manages players, games and scores, ranks players with charts, includes a playable reaction game (*Reflex Rush*), reviews scores in SQL Server through ADO.NET, produces a multithreaded tournament forecast report, and shares results between PCs in real time through a TCP client/server Live Hub.
 
-## Latest version: Phase 3 (Multithreading, Async & Network)
-
-| | |
-|---|---|
-| Build & run | Open `ScoreForge.Desktop.sln` in Visual Studio 2022 (17.8+, .NET desktop development, .NET 8) and **Build Solution**. Set **Multiple startup projects**: `ScoreForge.Server` + `ScoreForge.Desktop`, then press **F5**. You can also use `RUN_SERVER.bat` and `RUN_DESKTOP.bat`. Python 3.10+ must be on PATH for the game backend. |
-| Database setup | SQLite game data is created automatically. The SQL Server review database `ScoreForgeReviews` is created automatically on LocalDB `(localdb)\MSSQLLocalDB` from `desktop/ScoreForge.Desktop/Database/Schema.sql`. To use another instance, set `SCOREFORGE_SQL_INSTANCE`. Details are in [PHASE2.md](PHASE2.md). |
-| Start the server | In **ScoreForge Live Hub · Server**, choose `127.0.0.1` (or `0.0.0.0` for LAN) and port `5600`, then press **Start server**. |
-| Connect a client | Sign in to ScoreForge Desktop (`player1` / `Player@12345`), press **Live hub · TCP**, enter address `127.0.0.1` and port `5600`, then press **Connect**. Start a second desktop instance as `player2` to get a second client. |
-| IP / port | Default `127.0.0.1:5600`. For other PCs on the LAN, use the server PC's IP (shown in the server window) and allow the port in Windows Firewall. |
-| Multithreading & async | **Forecast · threads** window: parallel `Task.Run` workers simulate the next tournament round, with a `lock`-protected shared win table, `IProgress<T>` progress bar, cancellation with `CancellationTokenSource`, and CSV export on a dedicated `Thread` that uses `InvokeRequired/Invoke`. ADO.NET calls in Score reviews run through `await Task.Run`. |
-| Network application | `TcpListener` / `AcceptTcpClientAsync` server with one async Task per client, a `lock`-protected client list and leaderboard, per-client write locks, length-prefixed UTF-8 JSON frames, chat relay, score feed, announcement broadcast, ack confirmations, ping, graceful shutdown, and full validation and `SocketException`/`IOException` handling. Finished Reflex Rush rounds are sent to the hub automatically. |
-
-Full requirement mapping, the demo checklist and test commands are in **[PHASE3.md](PHASE3.md)**. There is an Egyptian-Arabic explanation in [docs/PHASE3_AR.md](docs/PHASE3_AR.md).
-
-**Project documentation (PDF):** [docs/CS312_Team39_Documentation.pdf](docs/CS312_Team39_Documentation.pdf) covers the introduction, problem definition, proposed solution, every GUI screen, events, visualisations, database design, networking and threads.
+Full project documentation with screenshots: **[docs/CS312_Team39_Documentation.pdf](docs/CS312_Team39_Documentation.pdf)**.
 
 ---
 
-## Earlier phases
+## A. Problem definition & requirements
 
+### Project name
+**ScoreForge**: Simple Game Score Management System.
 
-**Phase 2 · SQL Server / ADO.NET:** Open the admin Score reviews window. Setup, acceptance tests and discussion walkthrough: [PHASE2.md](PHASE2.md).
+### Project description
+A database-driven Windows Forms desktop system that records, validates, ranks and visualises game scores. Players play Reflex Rush inside the application and their results are saved automatically. Administrators manage the tournament, and an organiser PC receives live results from every player over TCP.
 
-**New native desktop option:** open `ScoreForge.Desktop.sln` in Visual Studio (purple). It includes editable WinForms Designer files and connects to this current Python/SQLite backend with login, gameplay, HTTP and synchronization. Read `VISUAL_STUDIO_NEW_VERSION_AR.md` or `desktop/README.md`. `START_HERE.bat` below still opens the original browser version.
+### Problem definition
+Small gaming events usually track results in chats and spreadsheets:
+- Scores are typed by hand, so they get lost, duplicated or changed, and nobody knows the official ranking.
+- Nobody can see the leaderboard update during the event.
+- A score reported by a player cannot be trusted.
+- Only four players can play at once. When many join at the same moment, a naive program can admit a fifth (race condition).
+- Long calculations or database work freeze the window.
+- Results produced on one PC do not reach the organiser or the other players.
 
-**Simple Game Score Management System — Project 97**  
-Misr University for Science & Technology · Modern Development Tools
+### Project objectives
+1. Store every player, game and score in a database with validation and an audit trail.
+2. Let the system, not the player, calculate game scores.
+3. Show rankings, statistics and charts that update automatically.
+4. Enforce a four-seat arena safely under simultaneous requests.
+5. Keep the GUI responsive by running heavy work on background threads with progress and cancellation.
+6. Share results, announcements and the live leaderboard between PCs with a TCP client/server application.
 
-A local web application with a playable 30-second reaction game, a dark dashboard, separate administrator and player workspaces, real HTTP/JSON requests, SQLite persistence, score charts, and a thread-safe four-player arena.
+### Target users & main actors
+| Actor | What they do |
+|---|---|
+| **Administrator** (tournament organiser) | Manages players and games, edits and deletes scores, exports CSV, views the activity log, runs the concurrency lab, reviews scores in SQL Server, and runs the Live Hub server. |
+| **Player** | Signs in, plays Reflex Rush, views personal history, leaderboards and analytics, joins the arena, and connects to the Live Hub. |
+| **Live Hub server** (system actor) | Accepts TCP clients, ranks incoming scores and broadcasts updates. |
 
-## Start on Windows
+### Main functional requirements
+- FR1 · Login with roles (admin / player), change password, sign out.
+- FR2 · Players: add, edit, disable, delete, search.
+- FR3 · Games: add, edit, archive, delete, search, with a maximum valid score.
+- FR4 · Scores: add, edit, delete, search and filter, export to CSV.
+- FR5 · Play Reflex Rush (easy / normal / hard); the server calculates and saves the score.
+- FR6 · Leaderboard and analytics per game, with bar charts.
+- FR7 · Live arena limited to four seats, with a concurrency test.
+- FR8 · Score reviews in SQL Server (create / update / delete / search, transactions, rollback preview).
+- FR9 · Tournament forecast report on background threads, with progress, cancellation and CSV export.
+- FR10 · TCP Live Hub: connect, chat, send scores, receive the live leaderboard, announcements, ping and graceful disconnect.
+- FR11 · Input validation and clear error messages everywhere.
 
-1. Extract the **whole ZIP** into a normal folder. Do not run from inside the archive.
-2. Install **Python 3.10 or newer** if it is not already installed; enable “Add Python to PATH”.
-3. Open `ScoreForge`, then double-click **START_HERE.bat**.
-4. The browser opens at the local address printed in the terminal (usually `http://127.0.0.1:5050`). Keep the terminal window open.
-5. Sign in using a demo account below. Account roles determine the destination automatically.
+---
 
-No pip packages, npm packages, SQL Server, internet connection, or build step are needed to run the application once Python is installed. This is source code, not a compiled Windows EXE.
+## B. Technical documentation
 
-| Role | Username | Initial password | Workspace |
-|---|---|---|---|
-| Admin | `admin` | `Admin@12345` | `/admin` |
-| Player | `player1` | `Player@12345` | `/player` |
-| Other demo players | `player2`, `player3`, `player4` | `Player@12345` | `/player` |
-
-These are intentionally visible classroom demo credentials. Use **Account** to change a password. Data is seeded only when the database is first created. An environment variable, `SCOREFORGE_ADMIN_PASSWORD`, can override the administrator's initial password. It does not reset an existing password.
-
-### Terminal launch
-
-```text
-python start.py
-```
-
-On Linux/macOS, use `python3 start.py` or `./start.sh`. To choose a different port:
-
-```text
-python server.py --port 8081
-```
-
-For an empty workspace with only the administrator, use a **new database path**:
-
-```text
-python server.py --db data/empty.db --no-demo
-```
-
-The concurrency lab requires the seeded test accounts, so it is unavailable in a database created with `--no-demo`.
-
-## Play Reflex Rush
-
-Sign in as **player1 / Player@12345**. The **Play Reflex Rush** page opens automatically. Choose Easy, Normal, or Hard and press **Start round**. Tap/click the glowing target for 30 seconds. Results save automatically, and the game-specific leaderboard and charts update.
-
-- Hit: 100 points + 10 for each earlier hit in the current streak, capped at +100 bonus.
-- Missing or letting a target fade breaks the streak.
-- Easy / Normal / Hard have different target sizes and lifetimes, and separate rankings.
-- Four shared arena seats maximum. A fifth player receives a full-arena message and can retry when a seat is free; there is no automatic FIFO queue.
-- The server owns round time, accepted events and scoring. The client never submits a final score.
-- At 30 seconds the result saves once and the seat is released, even if the tab has closed. If the server itself stops, it finalizes expired rounds after restart.
-- Stop round cancels without saving. Refreshing resumes an active round. Switching tabs does not pause the clock.
-- Admin → Play Reflex Rush shows a session monitor; administrators do not occupy player seats.
-
-## Upgrade from the previous ZIP
-
-Stop the old server first. Extract this version into a **new folder**. To keep existing accounts/results, copy the old `data/scoreforge.db` into the new `ScoreForge/data/` folder before starting (back up the old file first). New gameplay tables and three difficulty-specific game records are added automatically. Do not copy a database while a server is writing to it.
-
-The launcher now tries port 5050, 8081, 8765, then an automatically assigned free port. Always use the address it opens/prints; do not keep an old bookmark to port 8080.
-
-## What is implemented
-
-- **Authentication:** salted PBKDF2 password hashes, server-side sessions, HttpOnly / SameSite cookies, CSRF checks, login throttling, password change, and logout.
-- **Roles:** players access their own score history, public standings, game catalog and live arena. Administrators manage accounts, games and scores, export CSV, reset the arena, and inspect activity.
-- **Player management:** create, rename, disable/reactivate, and delete unreferenced player records. Disabling revokes sessions and releases seats.
-- **Games:** create, edit, archive, and delete unreferenced games, with per-game scoring limits.
-- **Scores:** create, edit, delete, search/filter by game, and export CSV with spreadsheet-formula protection.
-- **Graphics:** SVG bar charts derived from database results, per-game best scores, averages, and player counts.
-- **Leaderboards:** each player's best score per game; ties share competition ranks, e.g. `1, 1, 3`.
-- **HTTP explorer:** send actual `GET /api/players`, `GET /api/players/{id}`, and other API requests, inspect status/latency/JSON, and see recent browser request activity.
-- **Threading + synchronization:** a threaded server with a lock and SQLite transaction around admission; the main arena holds at most four players.
-- **Concurrency lab:** starts a separate test arena with one occupant; sends either three or seven parallel requests and verifies stored occupancy. It never resets the live arena.
-- **Persistence:** SQLite constraints, foreign keys, parameterized SQL, audit history, and a database capacity trigger.
-
-## The three additional requirements
-
-| Requirement | Demonstration | Code |
+### Main project modules & features
+| Module | Features | Code |
 |---|---|---|
-| Admin/player login and dedicated pages | Login as `admin`, then in a private browser window as `player1` | `server.py`: `Handler.auth`, login route; `static/app.js`: `renderLogin`, `shell` |
-| HTTP request returning player/system data | HTTP explorer → send request → inspect real JSON and HTTP 200 | `Handler.route`; frontend `api()` uses `fetch()` |
-| Synchronization with maximum four players | Concurrency lab → 3 applicants, then 7 applicants | `Store.reserve`, `ThreadingHTTPServer`, SQLite trigger; `renderLab` uses `Promise.all` |
+| Login | Sign in, demo-account buttons, backend status and reconnect | `Forms/LoginForm` |
+| Main workspace | Sidebar navigation, Overview tiles, Players, Games, Score history, Leaderboard, Analytics, Live arena, HTTP explorer, Concurrency lab, Activity log | `Forms/MainForm` |
+| Editor dialogs | Validated add/edit forms for players, games and scores | `Forms/EditorForm` |
+| Reflex Rush | GDI+ game board, server-owned rounds, HUD, difficulty levels | `MainForm` + `gameplay.py` |
+| Score reviews (ADO.NET) | SQL Server CRUD, search, `BindingSource` + `DataGridView`, transactions, rollback preview | `Forms/ReviewForm`, `Database/ReviewStore.cs`, `Database/Schema.sql` |
+| Forecast · threads | Parallel statistics and Monte-Carlo simulation, progress, cancel, CSV export thread | `Forms/ForecastForm`, `Services/ForecastEngine.cs` |
+| Live Hub · TCP | Protocol library, server and client | `network/ScoreForge.Network`, `network/ScoreForge.Server`, `Forms/LiveHubForm` |
+| Backend | REST API, sessions, CSRF, SQLite database, arena admission | `server.py`, `gameplay.py` |
 
-“Synchronization” protects shared state from a race condition. It does **not** guarantee FIFO arrival order. The accepted applicants may differ between runs; the maximum occupancy must not.
+### Technologies used
+- **C# 12 / .NET 8**, **Windows Forms** (Designer files), **GDI+** for charts and the game board.
+- **ADO.NET** (`Microsoft.Data.SqlClient`) with **SQL Server LocalDB**.
+- **SQLite** with a **Python 3** HTTP backend (standard library only).
+- **Tasks, async/await, threads, locks** and **TCP sockets** (`TcpListener`, `TcpClient`, `NetworkStream`).
+- **Visual Studio 2022**, Git and GitHub.
 
-## Project layout
-
+### Solution structure
 ```text
-ScoreForge/
-  START_HERE.bat          Windows launcher
-  RUN_TESTS.bat           Windows integration-test launcher
-  start.py / start.sh     Cross-platform startup
-  server.py              Threaded HTTP server, authentication, services, SQL schema
-  gameplay.py            Round state, timed challenges, authoritative score calculation
-  static/                HTML, CSS, JavaScript, local SVG favicon
-  data/                  SQLite database created on first run
-  tests/test_system.py   13 core integration tests using real local HTTP connections
-  tests/test_gameplay.py  7 gameplay integration tests using a controlled clock
-  tests/test_launcher.py  2 launcher fallback regression tests
-  tests/browser_smoke.py Optional browser test (separate Playwright dependency)
-  docs/                  Architecture, API, requirements, demo script, Arabic guide
+ScoreForge.Desktop.sln
+├─ desktop/ScoreForge.Desktop      WinForms client (Forms, Services, Database)
+├─ network/ScoreForge.Network      TCP protocol, LiveHubServer, LiveHubClient (class library)
+├─ network/ScoreForge.Server       WinForms Live Hub server
+├─ network/NetworkSmoke            console test: 21 network checks
+├─ tests/ThreadingChecks           console test: 10 threading checks
+├─ server.py · gameplay.py         HTTP backend and game rules (SQLite)
+├─ desktop/.../Database/Schema.sql SQL Server script for score reviews
+├─ static/                         optional browser version of the same API
+└─ docs/                           documentation PDF, API, architecture
 ```
 
-## Tests
+### Build & run instructions
+**Requirements:** Windows 10/11, **Visual Studio 2022** (17.8+) with the *.NET desktop development* workload (.NET 8 SDK), **SQL Server Express LocalDB** (installed with that workload), and **Python 3.10+** on PATH (tick *Add Python to PATH* when installing).
 
-```text
-python -m unittest discover -s tests -v
-```
+1. Clone or download the repository, then open **`ScoreForge.Desktop.sln`** in Visual Studio.
+2. **Build → Build Solution.** All 5 projects should build. NuGet restores `Microsoft.Data.SqlClient` automatically.
+3. Right-click the solution, choose **Configure Startup Projects → Multiple startup projects**, and set **ScoreForge.Desktop** and **ScoreForge.Server** to *Start*.
+4. Press **F5**. Two windows open: the ScoreForge login and the Live Hub server.
 
-All standard-library integration tests run against a **temporary database**. They do not modify your application data.
+You can also double-click `RUN_DESKTOP.bat` and `RUN_SERVER.bat` instead of using Visual Studio.
 
-**Verified in the authoring environment:** all 20 integration tests and 2 launcher regression tests pass; Python and JavaScript syntax checks pass. Includes ten repeated seven-applicant races, idempotent duplicate joins, role checks, database persistence, and direct database capacity enforcement.
+**Demo accounts** (classroom demo data):
 
-**Not verified here:** visual/browser interaction and Windows launcher execution. Browser checks were attempted but blocked by execution-environment socket restrictions and local browser connectivity. `docs/TestingReport.md` distinguishes verified and outstanding checks. Run the included acceptance checklist on Windows before presenting.
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `admin` | `Admin@12345` |
+| Players | `player1` … `player4` | `Player@12345` |
 
-## Scope and choices
+### Database setup instructions
+- **SQLite (main data):** nothing to do. When the desktop app starts, it launches the Python backend (`desktop_host.py`, which runs `server.py`), which creates `data/scoreforge.db` with tables, constraints, the capacity trigger and demo data.
+- **SQL Server (score reviews):** nothing to do on a normal Visual Studio install. The first time an admin opens **Score reviews · SQL**, the app creates the database `ScoreForgeReviews` on `(localdb)\MSSQLLocalDB` and runs `desktop/ScoreForge.Desktop/Database/Schema.sql`.
+  - To use another SQL Server instance, set the environment variable `SCOREFORGE_SQL_INSTANCE`, for example `.\SQLEXPRESS`.
+  - If LocalDB is missing, install *SQL Server Express LocalDB* from the Visual Studio Installer.
+  - More details are in [PHASE2.md](PHASE2.md).
 
-This version replaces the earlier C# WinForms + SQL Server source with **Python + SQLite + a browser GUI**, allowing the requested HTTP and multithreading demonstrations without third-party runtime dependencies. The supplied project row specifies GUI, graphics, and database integration, but does not specify a programming language. If your instructor separately requires C# / WinForms / SQL Server, that additional constraint must be checked before submitting this version.
+### Server startup instructions
+1. Start **ScoreForge.Server**, either with F5 (step 4 above) or with `RUN_SERVER.bat`.
+2. In **Listen on**, choose `127.0.0.1` for this PC only, or `0.0.0.0` for other PCs on the network.
+3. Keep port **5600**, or type another port between 1024 and 65535.
+4. Press **Start server**. The status shows `Listening on 127.0.0.1:5600`, and the log and client list update live.
+5. **Broadcast** sends an announcement, **Push leaderboard to all** re-sends the board, and **Stop server** disconnects everyone cleanly.
 
-This is a score management system **with one playable game: Reflex Rush**. The other catalog games are score-management examples, not playable game implementations. Players play independent rounds against a shared leaderboard, not a real-time shared board. All rounds use the existing main four-seat arena. A manually reserved seat stays until Leave/Reset/disable; a game round's seat releases automatically on completion or cancellation.
+The HTTP backend for the game data starts automatically with the desktop app on `http://127.0.0.1:5050`. If that port is busy it tries 8081, then 8765, then a free port.
 
-The challenge tokens, deadline checks and minimum action interval reject simple replay and arbitrary client-submitted scores. They are not a complete anti-bot system: a custom client could automate valid target events. Server receipt time includes local HTTP latency; the displayed response average is not a clinical reaction-time measurement.
+### Client connection instructions
+1. Sign in to ScoreForge Desktop, for example as `player1`.
+2. Press **Live hub · TCP** at the top right.
+3. Enter the **server address** and **port** (default `127.0.0.1` / `5600`), then press **Connect**. The status turns green and a welcome message appears.
+4. Play a Reflex Rush round: the result is sent to the hub automatically. You can also use **Share my best scores**, **Send** (chat), **Request leaderboard** and **Ping server**.
+5. To test several clients, start a second ScoreForge Desktop (in Solution Explorer right-click **ScoreForge.Desktop** → **Debug → Start New Instance**), sign in as `player2` and connect again.
 
-The server binds to loopback by default and is intended for a local classroom demo. It is not an internet production deployment. HTTPS termination, production hosting, recovery flows, pagination and monitoring are outside this version's scope. Sessions expire after eight hours. Demo races share one demo arena per administrator; avoid running two race demonstrations simultaneously from the same admin account.
+### Required IP address & port configuration
+| Service | Default | Notes |
+|---|---|---|
+| Live Hub TCP server | `127.0.0.1:5600` | Use `0.0.0.0` to accept LAN clients. Clients then use the server PC's IP, which the server window lists. Allow TCP port 5600 in Windows Firewall. |
+| HTTP backend | `127.0.0.1:5050` | Starts automatically; loopback only. |
+| SQL Server | `(localdb)\MSSQLLocalDB` | Can be changed with `SCOREFORGE_SQL_INSTANCE`. |
 
-Read **docs/START_HERE_AR.md** for Egyptian Arabic instructions and **docs/DemoScript.md** for the presentation walkthrough.
+Ports are validated (1024–65535). An *address already in use* error is shown clearly with a hint to choose another port.
+
+### Multithreading & asynchronous programming features
+Open **Forecast · threads** from the main window:
+- **Generate report** loads all scores with `await` (non-blocking HTTP), then `ForecastEngine` computes statistics and a Monte-Carlo simulation split across up to 20 parallel **`Task.Run`** workers.
+- Workers add their results to a shared table inside **`lock`**. A consistency check at the end proves no update was lost (*simulations run = wins counted*).
+- **`IProgress<T>` / `Progress<T>`** updates the progress bar, the percentage, the state line (Ready → Processing → In progress → Completed / Cancelled / Failed) and a live worker log.
+- **Cancel** uses a **`CancellationTokenSource`**. Workers call `ThrowIfCancellationRequested` and the UI shows *Cancelled*.
+- **Export CSV** runs on a dedicated **`Thread`** and updates the UI through **`InvokeRequired` / `Invoke`**.
+- **Score reviews** runs every ADO.NET call inside **`await Task.Run`**, so the window never freezes. The **Concurrency lab** sends simultaneous HTTP requests with **`Task.WhenAll`**.
+- Exceptions are caught with filtered `try/catch` and shown in the state line or a message box.
+
+### Network application features
+- **Server:** `TcpListener` + `AcceptTcpClientAsync` loop, with one async task per client, so it supports many clients at once.
+- **Client:** `TcpClient.ConnectAsync` with a 6-second timeout and a background receive loop. Network events reach the UI through `BeginInvoke`.
+- **Protocol:** messages over `NetworkStream` as a 4-byte length plus a UTF-8 JSON body (max 64 KB), so they never split or merge.
+  - Client to server: `hello`, `chat`, `score`, `leaderboard?`, `ping`, `bye`.
+  - Server to clients: `welcome`, `ack`, `announce`, `score-feed`, `leaderboard`, `clients`, `pong`, `error`, `shutdown`.
+- **Bidirectional and continuous:** chat relay, score feed, announcements, live leaderboard, the online client list kept in sync, and confirmations (`ack`, `pong`).
+- **Thread safety:** the client list and leaderboard are protected by `lock`, and each client's stream has a `SemaphoreSlim` write lock.
+- **Integration:** finished Reflex Rush rounds are sent to the hub automatically by `MainForm`.
+- **Reliability:**
+  - Input is validated (address, port, message length).
+  - `SocketException`, `IOException` and timeout errors show friendly messages.
+  - A broken client never stops the server, and clients see when the server goes down.
+  - Graceful shutdown: the server notifies clients, cancels its loops, closes the sockets and logs every event with a timestamp.
+
+---
+
+## Testing
+| Test | How to run | Result |
+|---|---|---|
+| Backend integration (22 tests) | `python -m unittest discover -s tests -v` | Pass |
+| Threading checks (10) | Set **ThreadingChecks** as the startup project and run it, or use `dotnet run --project tests/ThreadingChecks` | Pass |
+| Network checks (21) | `dotnet run --project network/NetworkSmoke` | Pass |
+| Manual Windows run | Solution builds (5/5), server listens on 5600, client connects, rounds are shared and ranked live | Pass |
+
+Tests use temporary databases and do not change your data. Demo checklist: [PHASE3.md](PHASE3.md).
+
+## Reflex Rush rules
+Choose Easy, Normal or Hard and press **Start round**, then click the glowing target for 30 seconds.
+- A hit is worth 100 points, plus 10 for each hit in the current streak (bonus up to +100). A miss breaks the streak.
+- The server owns the timer and the scoring, and saves the result once at the end.
+- A round uses one of the four arena seats and releases it when the round ends. **Stop round** cancels the round without saving.
+
+## Other documents
+- [PHASE2.md](PHASE2.md): SQL Server / ADO.NET setup and acceptance tests.
+- [PHASE3.md](PHASE3.md): mapping of the multithreading and network requirements.
+- [docs/API.md](docs/API.md): REST API reference.
+- [docs/PHASE3_AR.md](docs/PHASE3_AR.md): Arabic explanation.
+- Optional browser version of the same backend: run `START_HERE.bat` and open `http://127.0.0.1:5050`.
+
+The demo passwords above are classroom demo data only. No real credentials or personal data are stored in this repository.
